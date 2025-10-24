@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image RAG · 系统设置</title>
+    <style>
+        :root {
+            --bg: #f5f7ff;
+            --panel: #ffffff;
+            --panel-muted: #f0f4fb;
+            --border: #d9e2f6;
+            --accent: #3366ff;
+            --accent-strong: #284dd6;
+            --accent-soft: rgba(51, 102, 255, 0.12);
+            --text-primary: #1f2a44;
+            --text-secondary: #5a647f;
+            --text-tertiary: #8a93ab;
+            --danger: #ff6b6b;
+            --sidebar-width: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: var(--text-primary);
+            background: linear-gradient(145deg, #ffffff 0%, #f5f8ff 55%, #eaeffc 100%);
+        }
+
+        .app {
+            min-height: 100vh;
+        }
+
+        aside {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--panel-muted);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 28px 24px;
+            gap: 32px;
+            overflow-y: auto;
+            box-shadow: 6px 0 24px rgba(31, 58, 138, 0.08);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand mark {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: #ffffff;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+        }
+
+        .brand span {
+            display: block;
+            font-size: 11px;
+            letter-spacing: 0.18em;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+        }
+
+        nav {
+            display: grid;
+            gap: 12px;
+        }
+
+        nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            border: 1px solid transparent;
+            transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        nav a::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-soft);
+        }
+
+        nav a:hover {
+            color: var(--accent-strong);
+            border-color: var(--accent-soft);
+            background: var(--accent-soft);
+        }
+
+        nav a.active {
+            color: var(--accent-strong);
+            border-color: rgba(51, 102, 255, 0.4);
+            background: rgba(51, 102, 255, 0.16);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        main {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 40px;
+            background: rgba(255, 255, 255, 0.9);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 0.02em;
+        }
+
+        header span {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        .user-session {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: rgba(51, 102, 255, 0.08);
+            border: 1px solid var(--border);
+        }
+
+        .logout {
+            border: none;
+            background: transparent;
+            color: var(--accent);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 16px;
+            padding: 18px 40px;
+            border-bottom: 1px solid var(--border);
+            background: var(--panel);
+        }
+
+        .tab-button {
+            padding: 10px 18px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .tab-button:hover {
+            color: var(--accent-strong);
+            border-color: var(--accent-soft);
+            background: var(--accent-soft);
+        }
+
+        .tab-button.active {
+            color: var(--accent-strong);
+            border-color: rgba(51, 102, 255, 0.4);
+            background: rgba(51, 102, 255, 0.16);
+        }
+
+        .content {
+            padding: 32px 40px 60px;
+            flex: 1;
+            background: transparent;
+        }
+
+        .tab-panel {
+            display: none;
+            background: var(--panel);
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            padding: 24px 28px;
+            box-shadow: 0 18px 38px rgba(31, 58, 138, 0.1);
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .tab-panel h2 {
+            margin: 0 0 16px;
+            font-size: 18px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+
+        th {
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        td.operation {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button.action {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(51, 102, 255, 0.08);
+            color: var(--accent-strong);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        button.action.danger {
+            background: rgba(255, 107, 107, 0.12);
+            border-color: rgba(255, 107, 107, 0.3);
+            color: var(--danger);
+        }
+
+        .role-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent-strong);
+            font-size: 11px;
+        }
+
+    .account-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .model-list {
+      display: grid;
+      gap: 18px;
+    }
+
+    .model-card {
+      background: var(--panel-soft);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 16px 18px;
+    }
+
+    .model-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .model-desc {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .model-field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .model-field label {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .model-input {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+        .access-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.25);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 20;
+        }
+
+        .access-overlay.active {
+            display: flex;
+        }
+
+        .access-modal {
+            background: var(--panel);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 20px 24px;
+            box-shadow: 0 24px 48px rgba(31, 58, 138, 0.18);
+            max-width: 360px;
+            width: 100%;
+        }
+
+        .access-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .access-header h3 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .access-close {
+            border: none;
+            background: transparent;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+    .access-subtitle {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .access-tabs {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .access-tab {
+      padding: 8px 14px;
+      background: transparent;
+      border: none;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .access-tab.active {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .access-form {
+      display: none;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .access-form.active {
+      display: grid;
+    }
+
+    .access-form label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+        .access-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        footer {
+            padding: 24px 40px 36px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        @media (max-width: 900px) {
+            :root {
+                --sidebar-width: 220px;
+            }
+
+            header, .tab-bar, .content, footer {
+                padding-left: 24px;
+                padding-right: 24px;
+            }
+        }
+
+        @media (max-width: 720px) {
+            aside {
+                position: static;
+                width: 100%;
+                height: auto;
+                flex-direction: row;
+                align-items: center;
+                overflow-x: auto;
+                padding: 16px;
+            }
+
+            .brand {
+                min-width: 200px;
+            }
+
+            nav {
+                grid-auto-flow: column;
+                grid-template-columns: repeat(4, auto);
+                gap: 8px;
+            }
+
+            nav a {
+                white-space: nowrap;
+            }
+
+            main {
+                margin-left: 0;
+            }
+
+            header, .tab-bar, .content, footer {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <aside>
+            <div class="brand">
+                <mark>IR</mark>
+                <div>
+                    <strong>Image RAG</strong>
+                    <span>vision console</span>
+                </div>
+            </div>
+            <nav>
+                <a href="index.html">概览 OVERVIEW</a>
+                <a href="ingest.html">图片入库</a>
+                <a href="search.html">检索图片</a>
+                <a href="generate.html">图像生成</a>
+                <a class="active" href="settings.html">系统设置</a>
+            </nav>
+            <div class="sidebar-footer">
+                控制台构建版本 0.1 · 内部预览
+            </div>
+        </aside>
+        <main>
+            <header>
+                <div>
+                    <h1>系统设置</h1>
+                    <span>在此维护图片库、团队成员与账号安全</span>
+                </div>
+                <div class="user-session">
+                    <span>登录用户：<strong id="user-name">-</strong></span>
+                    <button class="logout" id="logout-btn">退出登录</button>
+                </div>
+            </header>
+
+            <div class="tab-bar">
+                <button class="tab-button active" data-tab="libraries">图片库管理</button>
+                <button class="tab-button" data-tab="users">用户管理</button>
+                <button class="tab-button" data-tab="models">图像生成模型配置</button>
+                <button class="tab-button" data-tab="account">账号管理</button>
+            </div>
+
+            <div class="content">
+                <section class="tab-panel active" id="libraries">
+                    <h2>图片库一览</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>库名称</th>
+                                <th>数量</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>marketing-assets</td>
+                                <td>243,000</td>
+                                <td class="operation">
+                                    <button class="action access-btn" data-library="marketing-assets">访问管理</button>
+                                    <button class="action danger">删除库</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>industrial-inspection</td>
+                                <td>189,000</td>
+                                <td class="operation">
+                                    <button class="action access-btn" data-library="industrial-inspection">访问管理</button>
+                                    <button class="action danger">删除库</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>medical-archive</td>
+                                <td>58,400</td>
+                                <td class="operation">
+                                    <button class="action access-btn" data-library="medical-archive">访问管理</button>
+                                    <button class="action danger">删除库</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section class="tab-panel" id="users">
+                    <h2>用户访问控制</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>用户</th>
+                                <th>角色</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>王晨</td>
+                                <td><span class="role-tag">管理员</span></td>
+                                <td class="operation">
+                                    <button class="action danger">删除</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>刘可</td>
+                                <td><span class="role-tag">设计师</span></td>
+                                <td class="operation">
+                                    <button class="action danger">删除</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>陈澄</td>
+                                <td><span class="role-tag">审阅者</span></td>
+                                <td class="operation">
+                                    <button class="action danger">删除</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section class="tab-panel" id="account">
+                    <h2>账号管理</h2>
+                    <div class="account-actions">
+                        <button class="action">修改密码</button>
+                        <button class="action danger" id="account-logout">退出登录</button>
+                    </div>
+                </section>
+
+                <section class="tab-panel" id="models">
+                    <h2>图像生成模型配置</h2>
+                    <div class="model-list">
+                        <div class="model-card">
+                            <div class="model-header">
+                                <strong>MidJourney</strong>
+                                <span class="tag">API Key</span>
+                            </div>
+                            <p class="model-desc">用于调用 MidJourney 扩散模型的示例配置。</p>
+                            <div class="model-field">
+                                <label>API Key</label>
+                                <div class="model-input">mj-live-****-****-****-58A7</div>
+                            </div>
+                        </div>
+                        <div class="model-card">
+                            <div class="model-header">
+                                <strong>ComfyUI</strong>
+                                <span class="tag">工作流 API</span>
+                            </div>
+                            <p class="model-desc">通过 REST API 触发自定义工作流。</p>
+                            <div class="model-field">
+                                <label>工作流请求地址</label>
+                                <div class="model-input">https://comfy.****.com/api/workflow</div>
+                            </div>
+                            <div class="model-field">
+                                <label>工作流 ID</label>
+                                <div class="model-input">wf-****-stable-001</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <footer>
+                © 2024 Image RAG SaaS 控制台 · 系统设置示意界面
+            </footer>
+        </main>
+    </div>
+
+    <div class="access-overlay" id="access-overlay">
+        <div class="access-modal">
+            <div class="access-header">
+                <h3>访问管理</h3>
+                <button class="access-close" id="access-close" aria-label="关闭">×</button>
+            </div>
+            <p class="access-subtitle">请选择可访问 <strong id="access-library-label">-</strong> 的角色或个人：</p>
+            <div class="access-tabs">
+                <button class="access-tab active" data-access="roles">角色</button>
+                <button class="access-tab" data-access="people">个人</button>
+            </div>
+            <form class="access-form active" data-access-panel="roles">
+                <label><input type="checkbox" checked> 设计师</label>
+                <label><input type="checkbox"> 审阅者</label>
+            </form>
+            <form class="access-form" data-access-panel="people">
+                <label><input type="checkbox" checked> 王晨</label>
+                <label><input type="checkbox" checked> 刘可</label>
+                <label><input type="checkbox"> 陈澄</label>
+                <label><input type="checkbox"> 郑佳 · 标注专员</label>
+                <label><input type="checkbox"> 林澈 · 产品经理</label>
+            </form>
+            <div class="access-actions">
+                <button class="action">保存设置</button>
+                <button class="action danger" id="access-cancel">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sessionKey = 'imageRagUser';
+        const sessionData = localStorage.getItem(sessionKey);
+
+        if (!sessionData) {
+            window.location.replace('login.html');
+        } else {
+            try {
+                const parsed = JSON.parse(sessionData);
+                document.getElementById('user-name').textContent = parsed.username || '访客';
+            } catch (error) {
+                localStorage.removeItem(sessionKey);
+                window.location.replace('login.html');
+            }
+        }
+
+        const logout = () => {
+            localStorage.removeItem(sessionKey);
+            window.location.replace('login.html');
+        };
+
+        document.getElementById('logout-btn').addEventListener('click', logout);
+        document.getElementById('account-logout').addEventListener('click', logout);
+
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const panels = document.querySelectorAll('.tab-panel');
+
+        tabButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                const target = button.getAttribute('data-tab');
+
+                tabButtons.forEach((btn) => btn.classList.toggle('active', btn === button));
+                panels.forEach((panel) => panel.classList.toggle('active', panel.id === target));
+            });
+        });
+
+        const overlay = document.getElementById('access-overlay');
+        const overlayClose = document.getElementById('access-close');
+        const overlayCancel = document.getElementById('access-cancel');
+        const libraryLabel = document.getElementById('access-library-label');
+        const accessTabs = document.querySelectorAll('.access-tab');
+        const accessForms = document.querySelectorAll('.access-form');
+
+        const openOverlay = (libraryName) => {
+            libraryLabel.textContent = libraryName;
+            overlay.classList.add('active');
+        };
+
+        document.querySelectorAll('.access-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                openOverlay(btn.dataset.library);
+            });
+        });
+
+        const closeOverlay = () => overlay.classList.remove('active');
+
+        overlayClose.addEventListener('click', closeOverlay);
+        overlayCancel.addEventListener('click', closeOverlay);
+        overlay.addEventListener('click', (event) => {
+            if (event.target === overlay) {
+                closeOverlay();
+            }
+        });
+
+        accessTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const target = tab.dataset.access;
+                accessTabs.forEach((t) => t.classList.toggle('active', t === tab));
+                accessForms.forEach((form) => form.classList.toggle('active', form.dataset.accessPanel === target));
+            });
+        });
+    </script>
+</body>
+</html>

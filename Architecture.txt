@@ -1,0 +1,55 @@
+Image RAG Console Navigation Architecture
+=========================================
+
+- login.html
+  - Entry point. Collects username/password with fixed credentials 123/123.
+  - On successful login, saves `imageRagUser` to `localStorage` and routes to `index.html`.
+  - If an existing `imageRagUser` session exists, immediately redirects to `index.html`.
+
+- index.html (Overview Dashboard)
+  - Loads only when `imageRagUser` exists; otherwise redirects back to `login.html`.
+  - Sidebar navigation links:
+    - `index.html` (current page)
+    - `ingest.html`
+    - `search.html`
+    - `generate.html`
+    - `settings.html`
+  - Logout button clears the session and returns to `login.html`.
+
+- ingest.html (Image Ingestion)
+  - Same session guard/redirect pattern as index.html.
+  - Sidebar navigation links:
+    - `index.html`
+    - `ingest.html` (current page)
+    - `search.html`
+    - `generate.html`
+    - `settings.html`
+  - Logout button returns to `login.html`.
+
+- search.html (Search Landing)
+  - Session guard identical to previous pages.
+  - Sidebar navigation链接与其他页面一致，包括图像生成入口。
+  - Text search or image upload stores query state in `localStorage` under `imageRagSearchState` and navigates to `results.html`.
+  - Logout button returns to `login.html`.
+
+- results.html (Search Results)
+  - Session guard enforced; redirects to `login.html` if not authenticated.
+  - Sidebar navigation links align with other console pages（包含图像生成入口）。
+  - Pulls the latest `imageRagSearchState` from `localStorage` to render results, with "返回继续检索" linking back to `search.html`.
+  - Logout button returns to `login.html`.
+
+- settings.html (System Settings UI)
+  - Session guard identical to other console pages.
+  - Sidebar navigation links include所有主要入口，“系统设置”为当前页面。
+  - Provides UI for library management, image operations, user permissions, account security，以及图像生成模型配置。Buttons are illustrative only—no backend actions.
+  - Logout button returns to `login.html`.
+
+- generate.html (Image Generation)
+  - New sidebar页面，提供参考图像上传和 Prompt 输入区域；生成/清空按钮仅做展示。
+  - Session guard与其他页面一致，退出按钮返回 `login.html`。
+
+Session Policy Summary
+----------------------
+- All console pages (`index.html`, `ingest.html`, `search.html`, `generate.html`, `results.html`, `settings.html`) require `localStorage.imageRagUser` and redirect to `login.html` if absent or invalid.
+- `login.html` is the sole page that creates the session token.
+- Every logout control removes the session key and routes to `login.html`.

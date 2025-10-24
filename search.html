@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image RAG · 检索图片</title>
+    <style>
+        :root {
+            --bg: #f5f7ff;
+            --panel: #ffffff;
+            --panel-soft: #f2f5fc;
+            --panel-dark: #eef2fb;
+            --accent: #3366ff;
+            --accent-strong: #254ed1;
+            --accent-soft: rgba(51, 102, 255, 0.12);
+            --text-primary: #1f2a44;
+            --text-secondary: #5a647f;
+            --text-tertiary: #8a93ab;
+            --border: #d9e2f6;
+            --sidebar-width: 260px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: var(--text-primary);
+            min-height: 100vh;
+            background: linear-gradient(145deg, #ffffff 0%, #f5f8ff 55%, #eaeffc 100%);
+        }
+
+        .app {
+            display: block;
+            min-height: 100vh;
+        }
+
+        aside {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--panel-dark);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 28px 24px;
+            gap: 32px;
+            overflow-y: auto;
+            box-shadow: 6px 0 24px rgba(31, 58, 138, 0.08);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand mark {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #3366ff, #254ed1);
+            color: #ffffff;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+        }
+
+        .brand span {
+            display: block;
+            font-size: 11px;
+            letter-spacing: 0.18em;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+        }
+
+        nav {
+            display: grid;
+            gap: 12px;
+        }
+
+        nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            border: 1px solid transparent;
+            transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        nav a::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-soft);
+        }
+
+        nav a:hover {
+            color: var(--accent-strong);
+            border-color: var(--accent-soft);
+            background: rgba(51, 102, 255, 0.12);
+        }
+
+        nav a.active {
+            color: var(--accent-strong);
+            border-color: rgba(51, 102, 255, 0.4);
+            background: rgba(51, 102, 255, 0.16);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        main {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 36px;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(255, 255, 255, 0.85);
+        }
+
+        .header-info h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 0.04em;
+        }
+
+        .header-info span {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        .user-session {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: rgba(51, 102, 255, 0.08);
+            border: 1px solid var(--border);
+        }
+
+        .user-session strong {
+            color: var(--accent-strong);
+        }
+
+        .logout {
+            border: none;
+            background: transparent;
+            color: var(--accent);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .search-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .search-box {
+            width: min(700px, 90vw);
+            display: flex;
+            align-items: center;
+            background: #ffffff;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            padding: 10px 16px;
+            gap: 14px;
+            box-shadow: 0 12px 30px rgba(31, 58, 138, 0.12);
+        }
+
+        .search-box:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-soft), 0 12px 30px rgba(31, 58, 138, 0.12);
+        }
+
+        .left-icons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 16px;
+            padding: 6px 0;
+        }
+
+        .search-input:focus {
+            outline: none;
+        }
+
+        .icon-button {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .icon-button:hover {
+            background: rgba(79, 163, 255, 0.12);
+            color: var(--text-primary);
+        }
+
+        .icon-button.primary {
+            color: var(--accent-strong);
+        }
+
+        .icon-button.primary:hover {
+            background: rgba(79, 163, 255, 0.2);
+        }
+
+        .icon-button svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .drop-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(51, 102, 255, 0.15);
+            border: 2px dashed rgba(51, 102, 255, 0.45);
+            border-radius: 20px;
+            margin: 40px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            letter-spacing: 0.08em;
+            color: var(--accent-strong);
+        }
+
+        .drop-overlay.active {
+            opacity: 1;
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 110px;
+            left: calc(var(--sidebar-width) + 24px);
+            width: 320px;
+            background: var(--panel);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 18px 20px;
+            box-shadow: 0 24px 48px rgba(31, 58, 138, 0.15);
+            transform: translateY(-16px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .settings-panel.active {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .settings-panel h3 {
+            margin: 0 0 12px;
+            font-size: 14px;
+            letter-spacing: 0.06em;
+        }
+
+        .settings-panel label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+        }
+
+        @media (max-width: 1180px) {
+            :root {
+                --sidebar-width: 220px;
+            }
+
+            aside {
+                padding: 24px 20px;
+            }
+
+            main {
+                margin-left: var(--sidebar-width);
+            }
+
+            .settings-panel {
+                left: calc(var(--sidebar-width) + 16px);
+            }
+        }
+
+        @media (max-width: 860px) {
+            aside {
+                position: static;
+                width: 100%;
+                height: auto;
+                flex-direction: row;
+                align-items: center;
+                overflow-x: auto;
+                padding: 16px;
+            }
+
+            .brand {
+                min-width: 180px;
+            }
+
+            nav {
+                grid-auto-flow: column;
+                grid-template-columns: repeat(4, auto);
+                gap: 8px;
+            }
+
+            nav a {
+                white-space: nowrap;
+            }
+
+            main {
+                margin-left: 0;
+            }
+
+            .settings-panel {
+                position: fixed;
+                top: 90px;
+                left: 16px;
+                right: 16px;
+                width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <aside>
+            <div class="brand">
+                <mark>IR</mark>
+                <div>
+                    <strong>Image RAG</strong>
+                    <span>vision console</span>
+                </div>
+            </div>
+            <nav>
+                <a href="index.html">概览 OVERVIEW</a>
+                <a href="ingest.html">图片入库</a>
+                <a class="active" href="search.html">检索图片</a>
+                <a href="generate.html">图像生成</a>
+                <a href="settings.html">系统设置</a>
+            </nav>
+            <div class="sidebar-footer">
+                控制台构建版本 0.1 · 内部预览
+            </div>
+        </aside>
+        <main>
+            <header>
+                <div class="header-info">
+                    <h1>检索图片 · SEARCH</h1>
+                    <span>支持拖拽图片检索 · 语义文字检索 · 阈值调节</span>
+                </div>
+                <div class="user-session">
+                    <span>登录用户：<strong id="user-name">-</strong></span>
+                    <button class="logout" id="logout-btn">退出</button>
+                </div>
+            </header>
+            <div class="search-area">
+                <div class="search-box">
+                    <div class="left-icons">
+                        <button class="icon-button" id="image-button" title="上传图片检索">
+                            <svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14h18zm0 2H3a1 1 0 0 1-1-1V5a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v15a1 1 0 0 1-1 1z"/><path d="M8.5 11.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm-2 6.5h11l-3.5-4-2.5 3-1.5-2z"/></svg>
+                        </button>
+                        <button class="icon-button" id="settings-button" title="检索设置">
+                            <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 13a1.65 1.65 0 0 1 .33 1.82l-.06.12a2 2 0 0 1-1.73 1l-.16-.01c-.21 0-.42.05-.61.16-.19.11-.35.27-.46.46l-.06.1c-.1.21-.15.44-.14.67a2 2 0 0 1-2 2h-.24a2 2 0 0 1-2-1.64 1.65 1.65 0 0 0-1.2-1.2 1.65 1.65 0 0 0-1.82.33l-.09.09a2 2 0 0 1-2.83 0l-.17-.17a2 2 0 0 1 0-2.83l.09-.09a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.2-1.2 2 2 0 0 1-1.32-2.39l.05-.16a2 2 0 0 1 1.94-1.45h.17c.22 0 .45-.05.65-.15.2-.1.36-.25.48-.44l.08-.14c.11-.2.17-.43.17-.66v-.24A2 2 0 0 1 10.85 2h.3a2 2 0 0 1 2 1.78c.02.23.08.45.19.65.11.2.26.37.45.5l.12.08c.2.11.42.18.65.2a2 2 0 0 1 1.78 2v.17c0 .23.05.46.15.67.1.2.26.36.46.48l.16.09c.2.11.43.18.66.18h.24a2 2 0 0 1 2 1.58l.03.13c.04.23.02.46-.06.68-.08.22-.22.41-.4.57z"/></svg>
+                        </button>
+                    </div>
+                    <input type="text" class="search-input" id="search-input" placeholder="输入关键词，或拖入图片开始检索…" autocomplete="off">
+                    <button class="icon-button primary" id="search-button" title="开始检索">
+                        <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 0 1 6.32 12.9l4.39 4.39-1.42 1.42-4.39-4.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+                    </button>
+                    <input type="file" id="image-input" accept="image/*" style="display:none;">
+                </div>
+            </div>
+        </main>
+    </div>
+    <div class="drop-overlay" id="drop-overlay">释放以使用图片检索</div>
+    <div class="settings-panel" id="settings-panel">
+        <h3>匹配阈值设置</h3>
+        <label>
+            当前阈值
+            <span id="threshold-value">0.75</span>
+        </label>
+        <input type="range" id="threshold-slider" min="0.4" max="0.95" step="0.01" value="0.75">
+        <p style="margin:12px 0 0; font-size:12px; color:var(--text-secondary); line-height:1.6;">
+            阈值越高，搜索结果越精准但数量可能减少；阈值越低，召回更多图片。常用推荐范围 0.6 - 0.85。
+        </p>
+    </div>
+    <script>
+        const sessionKey = 'imageRagUser';
+        const sessionData = localStorage.getItem(sessionKey);
+
+        if (!sessionData) {
+            window.location.replace('login.html');
+        } else {
+            try {
+                const parsed = JSON.parse(sessionData);
+                document.getElementById('user-name').textContent = parsed.username || '访客';
+            } catch (error) {
+                localStorage.removeItem(sessionKey);
+                window.location.replace('login.html');
+            }
+        }
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem(sessionKey);
+            window.location.replace('login.html');
+        });
+
+        const searchInput = document.getElementById('search-input');
+        const searchButton = document.getElementById('search-button');
+        const imageButton = document.getElementById('image-button');
+        const imageInput = document.getElementById('image-input');
+        const dropOverlay = document.getElementById('drop-overlay');
+        const settingsButton = document.getElementById('settings-button');
+        const settingsPanel = document.getElementById('settings-panel');
+        const thresholdSlider = document.getElementById('threshold-slider');
+        const thresholdValue = document.getElementById('threshold-value');
+
+        const searchStateKey = 'imageRagSearchState';
+        const settingsKey = 'imageRagSearchSettings';
+
+        const settings = JSON.parse(localStorage.getItem(settingsKey) || '{"threshold":0.75}');
+        thresholdSlider.value = settings.threshold;
+        thresholdValue.textContent = Number(settings.threshold).toFixed(2);
+
+        function persistSettings() {
+            const value = Number(thresholdSlider.value);
+            thresholdValue.textContent = value.toFixed(2);
+            localStorage.setItem(settingsKey, JSON.stringify({ threshold: value }));
+        }
+
+        thresholdSlider.addEventListener('input', persistSettings);
+
+        function toggleSettings() {
+            settingsPanel.classList.toggle('active');
+        }
+
+        settingsButton.addEventListener('click', toggleSettings);
+
+        document.addEventListener('click', (event) => {
+            if (!settingsPanel.contains(event.target) && event.target !== settingsButton) {
+                settingsPanel.classList.remove('active');
+            }
+        });
+
+        function goToResults(state) {
+            localStorage.setItem(searchStateKey, JSON.stringify({
+                ...state,
+                threshold: Number(thresholdSlider.value),
+                timestamp: Date.now()
+            }));
+            window.location.href = 'results.html';
+        }
+
+        function handleTextSearch() {
+            const query = searchInput.value.trim();
+            if (!query) {
+                alert('请输入搜索关键词');
+                return;
+            }
+            goToResults({ type: 'text', query });
+        }
+
+        searchButton.addEventListener('click', handleTextSearch);
+        searchInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                handleTextSearch();
+            }
+        });
+
+        function storeImageState(file, dataUrl) {
+            goToResults({
+                type: 'image',
+                fileName: file.name,
+                size: file.size,
+                preview: dataUrl
+            });
+        }
+
+        function processImageFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                storeImageState(file, reader.result);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        imageButton.addEventListener('click', () => imageInput.click());
+        imageInput.addEventListener('change', (event) => {
+            const [file] = event.target.files;
+            if (file) {
+                processImageFile(file);
+            }
+            imageInput.value = '';
+        });
+
+        let dragCounter = 0;
+        document.addEventListener('dragenter', (event) => {
+            event.preventDefault();
+            dragCounter++;
+            dropOverlay.classList.add('active');
+        });
+        document.addEventListener('dragover', (event) => {
+            event.preventDefault();
+        });
+        document.addEventListener('dragleave', () => {
+            dragCounter--;
+            if (dragCounter <= 0) {
+                dropOverlay.classList.remove('active');
+                dragCounter = 0;
+            }
+        });
+        document.addEventListener('drop', (event) => {
+            event.preventDefault();
+            dropOverlay.classList.remove('active');
+            dragCounter = 0;
+            const file = event.dataTransfer?.files?.[0];
+            if (file) {
+                processImageFile(file);
+            }
+        });
+
+    </script>
+</body>
+</html>
